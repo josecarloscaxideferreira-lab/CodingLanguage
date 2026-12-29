@@ -1,0 +1,5 @@
+# Vendor peak figures as reported by third-party pages, late 2026. Verify before relying on them.
+# memory in GB, bandwidth in TB/s, speed per number format in PFLOPS
+chip rubin      memory=288 bandwidth=19.2 fp8=17.5 fp4=50
+chip trainium3  memory=144 bandwidth=4.9  fp8=2.52
+chip groq3      memory=0.5 bandwidth=150  fp8=1.2
