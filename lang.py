@@ -1,0 +1,97 @@
+"""A tiny s-expression language with real, multi-shot delimited continuations.
+
+Forms: (fn (args) body)  (def name expr)  (if c a b)  (do e...)
+       (reset expr)      (shift k expr)
+The interpreter is in continuation-passing style, so "the rest of the program"
+is always an ordinary function that can be called zero, one or many times.
+"""
+import math, operator as op, re, sys
+
+def parse(src):
+    toks = re.findall(r"\(|\)|[^\s()]+", re.sub(r";.*", "", src))
+    def read():
+        t = toks.pop(0)
+        if t == "(":
+            out = []
+            while toks[0] != ")":
+                out.append(read())
+            toks.pop(0)
+            return out
+        return int(t) if re.fullmatch(r"-?\d+", t) else t
+    forms = []
+    while toks:
+        forms.append(read())
+    return forms
+
+class Bounce:                      # a pending step, so loops don't grow Python's stack
+    def __init__(self, f, *a): self.f, self.a = f, a
+
+def run(step):
+    while isinstance(step, Bounce):
+        step = step.f(*step.a)
+    return step
+
+def ev(x, env, k):
+    if isinstance(x, int): return Bounce(k, x)
+    if isinstance(x, str): return Bounce(k, env[x])
+    head = x[0]
+    if head == "fn":
+        _, params, body = x
+        return Bounce(k, lambda args, k2: ev(body, env.new_child(dict(zip(params, args))), k2))
+    if head == "def":
+        def bind(v):
+            env[x[1]] = v
+            return Bounce(k, v)
+        return ev(x[2], env, bind)
+    if head == "if":
+        return ev(x[1], env, lambda c: ev(x[2] if c else x[3], env, k))
+    if head == "do":
+        def seq(i):
+            if i == len(x) - 1: return ev(x[i], env, k)
+            return ev(x[i], env, lambda _: seq(i + 1))
+        return seq(1)
+    if head == "reset":            # run the body with an empty continuation
+        return Bounce(k, run(ev(x[1], env, lambda v: v)))
+    if head == "shift":            # hand the continuation to the program as a function
+        resume = lambda args, k2: Bounce(k2, run(Bounce(k, args[0])))
+        return ev(x[2], env.new_child({x[1]: resume}), lambda v: v)
+    def apply(vals, i):
+        if i == len(x): return Bounce(vals[0], vals[1:], k)
+        return ev(x[i], env, lambda v: apply(vals + [v], i + 1))
+    return apply([], 0)
+
+def prim(f): return lambda args, k: Bounce(k, f(*args))
+
+def interpret(src):
+    from collections import ChainMap
+    env = ChainMap({n: prim(f) for n, f in {
+        "+": op.add, "-": op.sub, "*": op.mul, "=": op.eq, "<=": op.le,
+        "list": lambda *a: list(a), "empty": lambda: [],
+        "cons": lambda a, b: [a] + b, "head": lambda a: a[0], "tail": lambda a: a[1:],
+        "concat": op.add, "null?": lambda a: not a}.items()})
+    result = None
+    for form in parse(src):
+        result = run(ev(form, env, lambda v: v))
+    return result
+
+DEMO = """
+(def flatmap (fn (f xs)
+  (if (null? xs) (empty)
+      (concat (f (head xs)) (flatmap f (tail xs))))))
+(def range (fn (a b) (if (<= a b) (cons a (range (+ a 1) b)) (empty))))
+
+; non-determinism, written in the language itself
+(def amb  (fn (xs) (shift k (flatmap k xs))))
+(def fail (fn ()   (shift k (empty))))
+
+(reset
+  ((fn (x) ((fn (y) ((fn (z)
+      (if (= (+ (* x x) (* y y)) (* z z))
+          (if (<= x y) (list (list x y z)) (fail))
+          (fail)))
+    (amb (range 1 19)))) (amb (range 1 19)))) (amb (range 1 19))))
+"""
+
+if __name__ == "__main__":
+    sys.setrecursionlimit(10000)
+    print(interpret(open(sys.argv[1]).read() if len(sys.argv) > 1 else DEMO))
