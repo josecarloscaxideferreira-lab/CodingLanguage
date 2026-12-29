@@ -7,7 +7,7 @@ usage: python3 planner.py chips.plan serve.plan
 """
 import math, sys
 
-BITS = {"fp16": 16, "fp8": 8, "fp4": 4}
+BITS = {"fp32": 32, "fp16": 16, "fp8": 8, "fp4": 4}
 USABLE = 0.9                       # share of memory available for weights and cache
 
 class PlanError(Exception):
@@ -35,23 +35,42 @@ def number(d, key, whole=False, default=None):
         raise PlanError(f"{key} must be a positive {'whole ' if whole else ''}number")
     return int(v) if whole else v
 
+def efficiency(chip, batch):
+    """eff_compute is one number, or a measured table such as 1:0.05,8:0.2"""
+    text = chip.get("eff_compute", "1")
+    if ":" not in text:
+        return number(chip, "eff_compute", default=1.0)
+    try:
+        table = sorted((math.log2(int(b)), float(e)) for b, e in (p.split(":") for p in text.split(",")))
+    except ValueError:
+        raise PlanError(f"bad eff_compute table: {text}")
+    if not all(math.isfinite(e) and e > 0 for _, e in table):
+        raise PlanError("eff_compute values must be positive numbers")
+    x = math.log2(batch)
+    if not table[0][0] <= x <= table[-1][0]:
+        raise PlanError(f"batch {batch} is outside the measured eff_compute table")
+    for (x0, e0), (x1, e1) in zip(table, table[1:]):
+        if x0 <= x <= x1:
+            return e0 + (e1 - e0) * (x - x0) / (x1 - x0)
+    return table[0][1]
+
 def plan(model, chip, s):
     w_fmt, c_fmt = s.get("weights"), s.get("cache")
     if w_fmt not in BITS or c_fmt not in BITS:
-        raise PlanError("weights and cache must each be fp16, fp8 or fp4")
+        raise PlanError("weights and cache must each be fp32, fp16, fp8 or fp4")
     if w_fmt not in chip:
         raise PlanError(f"no {w_fmt} speed listed for this chip")
     batch, prompt, output = (number(s, k, whole=True) for k in ("batch", "prompt", "output"))
     params = number(model, "params")
-    layers, heads, dim = (number(model, k, whole=True) for k in ("layers", "kv_heads", "head_dim"))
-    query_heads = number(model, "heads", whole=True, default=heads)
+    layers, kv_heads, dim = (number(model, k, whole=True) for k in ("layers", "kv_heads", "head_dim"))
+    query_heads = number(model, "heads", whole=True, default=kv_heads)
     attn = 4 * layers * query_heads * dim       # attention FLOPs per new token, per cached token
     weights = params * BITS[w_fmt] / 8
-    per_token = 2 * layers * heads * dim * BITS[c_fmt] / 8      # cache bytes per token
+    per_token = 2 * layers * kv_heads * dim * BITS[c_fmt] / 8      # cache bytes per token
     peak = weights + batch * per_token * (prompt + output)      # must fit
     chips = math.ceil(peak / (number(chip, "memory") * 1e9 * USABLE))
     bandwidth = number(chip, "bandwidth") * 1e12 * chips * number(chip, "eff_bandwidth", default=1.0)
-    flops = number(chip, w_fmt) * 1e15 * chips * number(chip, "eff_compute", default=1.0)
+    flops = number(chip, w_fmt) * 1e15 * chips * efficiency(chip, batch)
 
     def seconds(bytes_moved, ops):      # slower of memory and arithmetic
         t_mem, t_comp = bytes_moved / bandwidth, ops / flops
@@ -59,11 +78,11 @@ def plan(model, chip, s):
 
     prefill, _ = seconds(weights + batch * per_token * prompt,
                          batch * prompt * (2 * params + attn * prompt / 2))
-    context = prompt + (output - 1) / 2                         # average while decoding
+    context = prompt + output / 2                         # average while decoding
     step, limit = seconds(weights + batch * per_token * context,
                           batch * (2 * params + attn * context))
     return (f"{peak/1e9:6.1f} GB chips={chips:<4} prefill {prefill*1e3:8.2f} ms  "
-            f"decode {batch/step:>11,.0f} tok/s ({limit})  total {prefill + output*step:6.2f} s")
+            f"decode {batch/step:>11,.0f} tok/s ({limit})  total {prefill + (output - 1)*step:6.2f} s")
 
 def main(paths):
     models, chips, serves, errors = {}, {}, [], 0
