@@ -1,20 +1,27 @@
-"""Test the planner's rule, time = max(bytes / bandwidth, ops / speed), on a CPU. Needs numpy."""
+"""Measure how arithmetic speed changes with batch size on a CPU. Needs numpy.
+usage: python3 calibrate.py [threads]      (default 1)
+"""
+import os, sys
+threads = sys.argv[1] if len(sys.argv) > 1 else "1"
+for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ[var] = threads                  # must be set before importing numpy
 import time
 import numpy as np
 
-def best(f, n=5):
-    def once():
-        t = time.perf_counter(); f(); return time.perf_counter() - t
-    return min(once() for _ in range(n))
+def median(f, n=7):
+    f()                                        # warm-up, not timed
+    times = []
+    for _ in range(n):
+        t = time.perf_counter(); f(); times.append(time.perf_counter() - t)
+    return sorted(times)[n // 2]
 
-big = np.ones(50_000_000, np.float32)                  # 200 MB
-bandwidth = big.nbytes / best(big.sum)                 # read speed, bytes/s
 a = np.ones((1500, 1500), np.float32)
-speed = 2 * 1500**3 / best(lambda: a @ a)              # arithmetic, FLOP/s
-W = np.ones((8000, 8000), np.float32)                  # "model weights", 256 MB
-print(f"bandwidth {bandwidth/1e9:.1f} GB/s, speed {speed/1e9:.0f} GFLOPS")
-for batch in (1, 8, 32, 128):
+peak = 2 * 1500**3 / median(lambda: a @ a)
+W = np.ones((8000, 8000), np.float32)
+print(f"threads={threads}  square-matrix speed {peak/1e9:.0f} GFLOPS")
+print("batch    ms   GFLOPS  share of square")
+for batch in (1, 2, 4, 8, 16, 32, 64, 128, 256):
     X = np.ones((8000, batch), np.float32)
-    predicted = max(W.nbytes / bandwidth, 2 * W.size * batch / speed)
-    measured = best(lambda: W @ X)
-    print(f"batch {batch:3}: predicted {predicted*1e3:7.1f} ms, measured {measured*1e3:7.1f} ms")
+    t = median(lambda: W @ X)
+    speed = 2 * W.size * batch / t
+    print(f"{batch:5} {t*1e3:6.1f} {speed/1e9:7.1f} {speed/peak:9.2f}")

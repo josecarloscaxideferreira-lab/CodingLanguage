@@ -1,4 +1,4 @@
-model llama70b params=70e9 layers=80 kv_heads=8 head_dim=128
+model llama70b params=70e9 layers=80 kv_heads=8 heads=64 head_dim=128
 
 serve llama70b on rubin     weights=fp8 cache=fp8 prompt=8000 output=500 batch=32
 serve llama70b on rubin     weights=fp4 cache=fp8 prompt=8000 output=500 batch=32
