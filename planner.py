@@ -6,6 +6,7 @@ across chips, no network cost. All requests in a batch run together.
 usage: python3 planner.py chips.plan serve.plan
 """
 import math, sys
+from ops import layer_ops, seconds as op_seconds
 
 BITS = {"fp32": 32, "fp16": 16, "fp8": 8, "fp4": 4}
 USABLE = 0.9                       # share of memory available for weights and cache
@@ -81,8 +82,14 @@ def plan(model, chip, s):
     context = prompt + output / 2                         # average while decoding
     step, limit = seconds(weights + batch * per_token * context,
                           batch * (2 * params + attn * context))
+    per_op = ""
+    if "ffn" in model:                  # second estimate: add up each operation's own limit
+        ops = layer_ops(query_heads * dim, number(model, "ffn", whole=True), query_heads, kv_heads,
+                        dim, context, batch, BITS[w_fmt] / 8, BITS[c_fmt] / 8)
+        t = layers * sum(op_seconds(o, bandwidth, flops) for o in ops.values())
+        per_op = f"  per-op {batch/t:>11,.0f} tok/s"
     return (f"{peak/1e9:6.1f} GB chips={chips:<4} prefill {prefill*1e3:8.2f} ms  "
-            f"decode {batch/step:>11,.0f} tok/s ({limit})  total {prefill + (output - 1)*step:6.2f} s")
+            f"decode {batch/step:>11,.0f} tok/s ({limit})  total {prefill + (output - 1)*step:6.2f} s{per_op}")
 
 def main(paths):
     models, chips, serves, errors = {}, {}, [], 0
