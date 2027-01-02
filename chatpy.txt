@@ -1,0 +1,54 @@
+## ULAI 0.1 — Seed Equivalence Benchmark: PASS
+
+I ran the supplied reference comparison algorithm against the actual `ulai_0_1_seed20_serialized.json` file.
+
+| Metric | Result |
+|---|---:|
+| Contrastive pairs tested | 20 |
+| Reported non-equivalent | **20** |
+| Reported equivalent | **0** |
+| Expected outcomes met | **20 / 20** |
+| Benchmark result | **PASS** |
+
+Every pair was rejected as equivalent. The checker found the intended structural distinction in each case.
+
+### Per-contrast results
+
+| # | Contrast | Result | First differing location |
+|---:|---|---|---|
+| 01 | Epistemic scope | PASS | `$.op` |
+| 02 | Alethic scope | PASS | `$.op` |
+| 03 | Knowledge vs belief | PASS | `$.op` |
+| 04 | Agent identity | PASS | `$.agent` |
+| 05 | Belief / obligation scope | PASS | `$.arg.op` |
+| 06 | Quantifier order | PASS | `$.op` |
+| 07 | Negation / universal | PASS | `$.op` |
+| 08 | Existential negation | PASS | `$.op` |
+| 09 | Permission vs obligation | PASS | `$.op` |
+| 10 | Prohibition vs absence of obligation | PASS | `$.op` |
+| 11 | Request vs obligation | PASS | `$.op` |
+| 12 | Capability vs permission | PASS | `$.op` |
+| 13 | Epistemic vs alethic possibility | PASS | `$.agent` |
+| 14 | Epistemic vs alethic necessity | PASS | `$.agent` |
+| 15 | Provenance derivation | PASS | `$.provenance` |
+| 16 | Provenance source | PASS | `$.provenance` |
+| 17 | Absent vs unknown provenance | PASS | `$.type` |
+| 18 | Temporal / deontic scope | PASS | `$.op` |
+| 19 | Conditional vs causal | PASS | `$.op` |
+| 20 | Negation / conjunction | PASS | `$.type` |
+
+The reported paths identify the first structural difference, not necessarily every difference in a pair.
+
+### Milestone status
+
+- Core Semantic Contract: **Locked**
+- Seed corpus: **Frozen**
+- Stage A structural validation: **Passing**
+- Seed-level equivalence checker: **Passing**
+- Seed benchmark: **20/20 passing**
+- Concept mapping: **Deferred**
+- Logical inference / theorem proving: **Out of scope for 0.1**
+
+**ULAI 0.1 seed benchmark is now passing on both structural validation and strict pairwise non-equivalence.**
+
+One boundary remains important: this demonstrates that the serialized contrasts are structurally distinguishable under the specified rules. It does not yet demonstrate that arbitrary independent AI implementations preserve meaning end-to-end.

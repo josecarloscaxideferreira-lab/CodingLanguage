@@ -1,0 +1,873 @@
+{
+  "format": "ULAI-0.1-reference-json",
+  "status": "serialization-draft",
+  "note": "AST serializations follow the supplied operator shapes. They have not been run through the supplied validator; see accompanying implementation notes in the response.",
+  "tests": [
+    {
+      "id": "01",
+      "name": "Epistemic scope",
+      "expected_equivalent": false,
+      "distinction": "Not(◇ₑP) differs from ◇ₑ(¬P).",
+      "A": {
+        "type": "unary",
+        "op": "Not",
+        "arg": {
+          "type": "unary",
+          "op": "EpistemicPossible",
+          "agent": "ul:agent_system",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "EpistemicPossible",
+        "agent": "ul:agent_system",
+        "arg": {
+          "type": "unary",
+          "op": "Not",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "02",
+      "name": "Alethic scope",
+      "expected_equivalent": false,
+      "distinction": "Not(◇ₐP) differs from ◇ₐ(¬P).",
+      "A": {
+        "type": "unary",
+        "op": "Not",
+        "arg": {
+          "type": "unary",
+          "op": "AlethicPossible",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "AlethicPossible",
+        "arg": {
+          "type": "unary",
+          "op": "Not",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "03",
+      "name": "Knowledge versus belief",
+      "expected_equivalent": false,
+      "distinction": "Knowledge and belief are distinct operators; only knowledge is factive in the intended semantics.",
+      "A": {
+        "type": "unary",
+        "op": "Know",
+        "agent": "ul:alice",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "Believe",
+        "agent": "ul:alice",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "04",
+      "name": "Agent identity",
+      "expected_equivalent": false,
+      "distinction": "The agent argument is semantically significant.",
+      "A": {
+        "type": "unary",
+        "op": "Believe",
+        "agent": "ul:alice",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "Believe",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "05",
+      "name": "Belief and obligation scope",
+      "expected_equivalent": false,
+      "distinction": "Operator nesting and agent roles differ.",
+      "A": {
+        "type": "unary",
+        "op": "Believe",
+        "agent": "ul:alice",
+        "arg": {
+          "type": "unary",
+          "op": "Must",
+          "agent": "ul:bob",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "Must",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "unary",
+          "op": "Believe",
+          "agent": "ul:bob",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "06",
+      "name": "Quantifier order",
+      "expected_equivalent": false,
+      "distinction": "∀x∃y R(y,x) differs from ∃y∀x R(y,x).",
+      "A": {
+        "type": "quantified",
+        "op": "ForAll",
+        "var": {
+          "name": "x",
+          "domain": "ul:Person"
+        },
+        "body": {
+          "type": "quantified",
+          "op": "Exists",
+          "var": {
+            "name": "y",
+            "domain": "ul:Person"
+          },
+          "body": {
+            "type": "atomic",
+            "predicate": "ul:Helps",
+            "args": [
+              {
+                "kind": "variable",
+                "name": "y"
+              },
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "quantified",
+        "op": "Exists",
+        "var": {
+          "name": "y",
+          "domain": "ul:Person"
+        },
+        "body": {
+          "type": "quantified",
+          "op": "ForAll",
+          "var": {
+            "name": "x",
+            "domain": "ul:Person"
+          },
+          "body": {
+            "type": "atomic",
+            "predicate": "ul:Helps",
+            "args": [
+              {
+                "kind": "variable",
+                "name": "y"
+              },
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "07",
+      "name": "Negation and universal quantification",
+      "expected_equivalent": false,
+      "distinction": "Not every door is open differs from every door being not open.",
+      "A": {
+        "type": "unary",
+        "op": "Not",
+        "arg": {
+          "type": "quantified",
+          "op": "ForAll",
+          "var": {
+            "name": "x",
+            "domain": "ul:Door"
+          },
+          "body": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "quantified",
+        "op": "ForAll",
+        "var": {
+          "name": "x",
+          "domain": "ul:Door"
+        },
+        "body": {
+          "type": "unary",
+          "op": "Not",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "08",
+      "name": "Existential negation",
+      "expected_equivalent": false,
+      "distinction": "Some door is not open differs from no door being open.",
+      "A": {
+        "type": "quantified",
+        "op": "Exists",
+        "var": {
+          "name": "x",
+          "domain": "ul:Door"
+        },
+        "body": {
+          "type": "unary",
+          "op": "Not",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "Not",
+        "arg": {
+          "type": "quantified",
+          "op": "Exists",
+          "var": {
+            "name": "x",
+            "domain": "ul:Door"
+          },
+          "body": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "variable",
+                "name": "x"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "09",
+      "name": "Permission versus obligation",
+      "expected_equivalent": false,
+      "distinction": "Permission differs from obligation.",
+      "A": {
+        "type": "unary",
+        "op": "May",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "Must",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "10",
+      "name": "Prohibition versus absence of obligation",
+      "expected_equivalent": false,
+      "distinction": "Prohibition differs from not being obligated.",
+      "A": {
+        "type": "unary",
+        "op": "MustNot",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "Not",
+        "arg": {
+          "type": "unary",
+          "op": "Must",
+          "agent": "ul:bob",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "11",
+      "name": "Request versus obligation",
+      "expected_equivalent": false,
+      "distinction": "A request does not itself create an obligation.",
+      "A": {
+        "type": "unary",
+        "op": "Request",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "Must",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "12",
+      "name": "Capability versus permission",
+      "expected_equivalent": false,
+      "distinction": "Capability differs from permission.",
+      "A": {
+        "type": "unary",
+        "op": "Can",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "May",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "13",
+      "name": "Epistemic versus alethic possibility",
+      "expected_equivalent": false,
+      "distinction": "Knowledge-relative possibility differs from alethic possibility.",
+      "A": {
+        "type": "unary",
+        "op": "EpistemicPossible",
+        "agent": "ul:agent_system",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "AlethicPossible",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "14",
+      "name": "Epistemic versus alethic necessity",
+      "expected_equivalent": false,
+      "distinction": "Knowledge-relative necessity differs from alethic necessity.",
+      "A": {
+        "type": "unary",
+        "op": "EpistemicNecessary",
+        "agent": "ul:agent_system",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "AlethicNecessary",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "15",
+      "name": "Provenance derivation",
+      "expected_equivalent": false,
+      "distinction": "Observed and reported derivations differ.",
+      "A": {
+        "type": "assert",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        },
+        "provenance": {
+          "derivation": "observed",
+          "source": "ul:sensor_17"
+        }
+      },
+      "B": {
+        "type": "assert",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        },
+        "provenance": {
+          "derivation": "reported",
+          "source": "ul:sensor_17"
+        }
+      }
+    },
+    {
+      "id": "16",
+      "name": "Provenance source identity",
+      "expected_equivalent": false,
+      "distinction": "Source identity differs.",
+      "A": {
+        "type": "assert",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        },
+        "provenance": {
+          "derivation": "observed",
+          "source": "ul:sensor_17"
+        }
+      },
+      "B": {
+        "type": "assert",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        },
+        "provenance": {
+          "derivation": "observed",
+          "source": "ul:sensor_22"
+        }
+      }
+    },
+    {
+      "id": "17",
+      "name": "Absent versus unknown provenance",
+      "expected_equivalent": false,
+      "distinction": "A direct claim without an Assert wrapper differs from an assertion with unknown derivation and unspecified source.",
+      "A": {
+        "type": "atomic",
+        "predicate": "ul:Open",
+        "args": [
+          {
+            "kind": "entity",
+            "id": "ul:door_1"
+          }
+        ]
+      },
+      "B": {
+        "type": "assert",
+        "arg": {
+          "type": "atomic",
+          "predicate": "ul:Open",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:door_1"
+            }
+          ]
+        },
+        "provenance": {
+          "derivation": "unknown"
+        }
+      }
+    },
+    {
+      "id": "18",
+      "name": "Temporal and deontic scope",
+      "expected_equivalent": false,
+      "distinction": "The temporal operator scopes over the prohibition in A, but over the opening event in B.",
+      "A": {
+        "type": "unary",
+        "op": "After",
+        "time": "ul:time_17_00",
+        "arg": {
+          "type": "unary",
+          "op": "MustNot",
+          "agent": "ul:bob",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "unary",
+        "op": "MustNot",
+        "agent": "ul:bob",
+        "arg": {
+          "type": "unary",
+          "op": "After",
+          "time": "ul:time_17_00",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "19",
+      "name": "Conditional versus causal",
+      "expected_equivalent": false,
+      "distinction": "Material implication differs from an explicit causal assertion.",
+      "A": {
+        "type": "binary",
+        "op": "Implies",
+        "left": {
+          "type": "atomic",
+          "predicate": "ul:High",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:machine_temperature"
+            }
+          ]
+        },
+        "right": {
+          "type": "atomic",
+          "predicate": "ul:Overheat",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:machine_1"
+            }
+          ]
+        }
+      },
+      "B": {
+        "type": "binary",
+        "op": "Causes",
+        "left": {
+          "type": "atomic",
+          "predicate": "ul:High",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:machine_temperature"
+            }
+          ]
+        },
+        "right": {
+          "type": "atomic",
+          "predicate": "ul:Overheat",
+          "args": [
+            {
+              "kind": "entity",
+              "id": "ul:machine_1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "20",
+      "name": "Negation over conjunction",
+      "expected_equivalent": false,
+      "distinction": "Not(P and Q) differs from (not P) and (not Q).",
+      "A": {
+        "type": "unary",
+        "op": "Not",
+        "arg": {
+          "type": "binary",
+          "op": "And",
+          "left": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          },
+          "right": {
+            "type": "atomic",
+            "predicate": "ul:Locked",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "type": "binary",
+        "op": "And",
+        "left": {
+          "type": "unary",
+          "op": "Not",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Open",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        },
+        "right": {
+          "type": "unary",
+          "op": "Not",
+          "arg": {
+            "type": "atomic",
+            "predicate": "ul:Locked",
+            "args": [
+              {
+                "kind": "entity",
+                "id": "ul:door_1"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
